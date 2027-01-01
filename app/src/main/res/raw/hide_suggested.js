@@ -24,20 +24,13 @@
           if (window.location.pathname !== '/') return;
 
           const textSpans = node.querySelectorAll(
-            'div[data-mcomponent="TextArea"][data-type="text"][data-tti-phase="-1"] .native-text > span'
+            'div[data-mcomponent$="TextArea"][data-type="text"][data-tti-phase="-1"] .native-text > span'
           );
 
           textSpans.forEach(textSpan => {
             // The "· Follow"/"• Join" separator is either a bullet (U+2022) or a middle dot (U+00B7).
             if (['•', '·'].includes(textSpan.textContent.trim())) {
-              const suggestedPostContainer = textSpan.closest('div[data-tracking-duration-id]');
-              if (suggestedPostContainer) {
-                suggestedPostContainer.style.display = 'none';
-                const postGap = suggestedPostContainer.previousElementSibling;
-                if (postGap) {
-                  postGap.style.display = 'none';
-                }
-              }
+              window.hidePost(textSpan);
             }
           });
         }

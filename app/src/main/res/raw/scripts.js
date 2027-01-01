@@ -21,6 +21,30 @@
     };
 })();
 
+// Hide the whole feed post that contains an element (mobile layouts).
+// Facebook serves two: one container per post, or several sibling rows (header,
+// caption, media, buttons) sharing a tracking id. A style rule covers both, and
+// also rows that render later.
+(() => {
+    const ATTR = 'data-tracking-duration-id';
+    const hidden = new Set();
+    const style = document.createElement('style');
+    document.head.appendChild(style);
+
+    window.hidePost = el => {
+        const id = el.closest(`[${ATTR}]`)?.getAttribute(ATTR);
+        if (!id || hidden.has(id)) return;
+        hidden.add(id);
+
+        const rows = `[${ATTR}="${CSS.escape(id)}"]`;
+        const separator = document.querySelector(rows)?.previousElementSibling;
+        if (separator && !separator.hasAttribute(ATTR) && separator.offsetHeight <= 2) {
+            separator.style.display = 'none';
+        }
+        style.sheet.insertRule(`${rows} { display: none !important; }`);
+    };
+})();
+
 
 
 
@@ -384,7 +408,8 @@ observer.observe(document.body, { childList: true, subtree: true });
     const originalCreateObjectURL = URL.createObjectURL;
     URL.createObjectURL = function(blob) {
         // Video players pass a MediaSource here; readAsDataURL throws on it and breaks playback.
-        if (!(blob instanceof Blob)) return originalCreateObjectURL(blob);
+        // A File was picked by the user for upload, so it is already on the device.
+        if (!(blob instanceof Blob) || blob instanceof File) return originalCreateObjectURL(blob);
         const reader = new FileReader();
         reader.onloadend = function() {
             if (reader.result)

@@ -84,4 +84,22 @@ class FbRedirectSanitizerTest {
             fbRedirectSanitizer("https://l.facebook.com/l.php?u=tel%3A12345&h=ATn")
         )
     }
+
+    @Test
+    fun `unwraps the mobile lm facebook redirect`() {
+        assertEquals(
+            "https://example.com/page",
+            fbRedirectSanitizer("https://lm.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Fpage%3Ffbclid%3Dabc&h=ATn")
+        )
+    }
+
+    @Test
+    fun `keeps the params and fragment of external sites`() {
+        assertEquals(
+            "https://example.com/p?set=2&source=web&ref=x#part",
+            fbRedirectSanitizer(
+                "https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Fp%3Fset%3D2%26source%3Dweb%26ref%3Dx%26fbclid%3Dabc%23part&h=ATn"
+            )
+        )
+    }
 }

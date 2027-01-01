@@ -28,7 +28,7 @@ fun fbRedirectSanitizer(link: String): String {
     try {
         var url = URL(link)
 
-        if (url.host == "l.facebook.com" && url.path == "/l.php") {
+        if (url.host in setOf("l.facebook.com", "lm.facebook.com") && url.path == "/l.php") {
             val params = url.query.split("&").associate {
                 val key = it.substringBefore("=")
                 val value = if (it.contains("=")) URLDecoder.decode(it.substringAfter("="), "UTF-8") else ""
@@ -45,11 +45,15 @@ fun fbRedirectSanitizer(link: String): String {
             url = destUrl
         }
 
+        // Names like "ref" or "set" only mean tracking on Facebook itself; other
+        // sites may need them to show the right page.
+        val tracked = if (url.host.endsWith("facebook.com")) TRACKED_PARAMS else setOf("fbclid")
+
         // url.query already contains percent-encoded components, so kept values are
         // passed through verbatim. Re-encoding them (e.g. via URLEncoder) would
         // double-encode the existing '%' and corrupt values like a%2Fb -> a%252Fb.
         val params = url.query?.split("&")
-            ?.filter { it.substringBefore("=") !in TRACKED_PARAMS }
+            ?.filter { it.substringBefore("=") !in tracked }
             ?.joinToString("&") { param ->
                 val key = param.substringBefore("=")
                 val value = if (param.contains("=")) param.substringAfter("=") else ""
@@ -61,6 +65,7 @@ fun fbRedirectSanitizer(link: String): String {
             if (url.port != -1 && url.port != url.defaultPort) append(":${url.port}")
             append(url.path)
             if (!params.isNullOrBlank()) append("?").append(params)
+            if (url.ref != null) append("#").append(url.ref)
         }
     } catch (_: Exception) {
         return link

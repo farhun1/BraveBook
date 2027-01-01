@@ -76,12 +76,16 @@ object BraveBlockList {
     private fun readRaw(resources: Resources, resId: Int): String =
         resources.openRawResource(resId).bufferedReader().use { it.readText() }
 
-    private data class Rule(val host: String, val pathPrefix: String?)
+    private data class Rule(val host: String, val pathPrefix: String?, val endsAtSeparator: Boolean)
 
     private fun Rule.matches(host: String, path: String): Boolean {
         if (host != this.host && !host.endsWith("." + this.host)) return false
         if (pathPrefix == null) return true
-        return path.startsWith(pathPrefix)
+        if (!path.startsWith(pathPrefix)) return false
+        if (!endsAtSeparator || pathPrefix.endsWith("/")) return true
+        // `^` matches the end of the URL or any character except these.
+        val next = path.getOrNull(pathPrefix.length) ?: return true
+        return !next.isLetterOrDigit() && next !in "_-.%"
     }
 
     private fun parse(text: String): Pair<List<Rule>, List<Rule>> {
@@ -130,7 +134,7 @@ object BraveBlockList {
         val host = if (slash >= 0) p.substring(0, slash) else p
         val pathPrefix = if (slash >= 0) p.substring(slash) else null
         if (host.isEmpty()) return null
-        return Rule(host.trimEnd('^', '*', '.'), pathPrefix)
+        return Rule(host.trimEnd('^', '*', '.'), pathPrefix, endsAtSeparator = '^' in pattern)
     }
 
     private fun hostOf(url: String): String {

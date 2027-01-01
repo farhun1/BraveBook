@@ -2,7 +2,7 @@ package com.hello.bravebook.utils
 
 import androidx.annotation.RawRes
 
-const val SCRIPT_SRC = "https://raw.githubusercontent.com/eepiemi/Materialbook/refs/heads/main/app/src/main/res/raw/"
+const val SCRIPT_SRC = "https://raw.githubusercontent.com/farhun1/BraveBook/refs/heads/main/app/src/main/res/raw/"
 
 data class Script(
     val isEnabled: Boolean,

@@ -69,4 +69,13 @@ class BlockListParserTest {
         BraveBlockList.setEnabled(false)
         assertFalse(BraveBlockList.shouldBlock("https://doubleclick.net/x", false))
     }
+
+    @Test
+    fun separatorEndsThePathMatch() {
+        load("||facebook.com/tr^", "||facebook.com/ads/^")
+        assertTrue(BraveBlockList.shouldBlock("https://www.facebook.com/tr", false))
+        assertTrue(BraveBlockList.shouldBlock("https://www.facebook.com/tr/?id=1", false))
+        assertTrue(BraveBlockList.shouldBlock("https://www.facebook.com/ads/x", false))
+        assertFalse(BraveBlockList.shouldBlock("https://www.facebook.com/travel.page", false))
+    }
 }

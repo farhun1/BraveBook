@@ -44,14 +44,18 @@
   // with the author's round avatar overlaid; other posts start with a round one.
   const mobileGroupPosts = () =>
     [...document.querySelectorAll('[data-tracking-duration-id]')].filter(p => {
+      // When a post is split into rows, only its first row is the header.
+      const id = p.getAttribute('data-tracking-duration-id');
+      if (p.previousElementSibling?.getAttribute('data-tracking-duration-id') === id) return false;
       const [icon, overlay] = p.querySelectorAll('img');
       return icon && overlay && !icon.classList.contains('rounded') && overlay.classList.contains('rounded');
     });
 
   const hideGroupPosts = () => {
     if (window.location.pathname !== '/') return;
-    (window.isDesktopMode() ? desktopGroupPosts() : mobileGroupPosts())
-      .forEach(post => { if (post) post.style.display = 'none'; });
+    if (window.isDesktopMode())
+      desktopGroupPosts().forEach(post => { if (post) post.style.display = 'none'; });
+    else mobileGroupPosts().forEach(window.hidePost);
   };
 
   hideGroupPosts();

@@ -25,8 +25,9 @@ class SponsoredHidingInstrumentedTest {
             val webView = WebView(context)
             webView.settings.javaScriptEnabled = true
 
-            val adblockJs = context.resources.openRawResource(R.raw.adblock)
-                .bufferedReader().use { it.readText() }
+            val adblockJs = listOf(R.raw.scripts, R.raw.adblock).joinToString("\n") { id ->
+                context.resources.openRawResource(id).bufferedReader().use { it.readText() }
+            }
             val fixture = context.assets.open("sponsored_fixture.html")
                 .bufferedReader().use { it.readText() }
 
@@ -37,6 +38,10 @@ class SponsoredHidingInstrumentedTest {
                             val probe = """
                                 ({
                                   hidden: document.querySelectorAll('[data-bravebook-sponsored="true"]').length,
+                                  visible: [...document.querySelectorAll('[data-tracking-duration-id], .vertically-snappable')]
+                                    .filter(e => getComputedStyle(e).display !== 'none')
+                                    .map(e => e.id || e.getAttribute('data-tracking-duration-id'))
+                                    .filter((id, i, all) => all.indexOf(id) === i).join(),
                                   normalDisplay: getComputedStyle(document.querySelector('[data-pagelet="FeedUnit2"]')).display
                                 })
                             """.trimIndent()
@@ -58,7 +63,9 @@ class SponsoredHidingInstrumentedTest {
         val json = result ?: throw AssertionError("no result from WebView")
         // evaluateJavascript returns the object JSON-encoded; parse it.
         val obj = JSONObject(json)
-        assertEquals(2, obj.getInt("hidden"))
+        // 2 feed articles and 2 reels; split posts are hidden by a style rule instead.
+        assertEquals(4, obj.getInt("hidden"))
+        assertEquals("suggested,group,friend,reel-normal", obj.getString("visible"))
         assertEquals("block", obj.getString("normalDisplay"))
     }
 }

@@ -5,6 +5,15 @@ import com.multiplatform.webview.request.WebRequest
 import com.multiplatform.webview.request.WebRequestInterceptResult
 import com.multiplatform.webview.web.WebViewNavigator
 
+// Anchored on the host: a Facebook URL inside another site's query, or a lookalike
+// host, must not open in the WebView, where pages can reach the JS bridges.
+private val internalUrlRegex = Regex(
+    """^https?://(?!(?:l|lm)\.)(?:[\w-]+\.)*(?:facebook|messenger)\.com(?:[/?#]|$)""",
+    RegexOption.IGNORE_CASE
+)
+
+fun isInternalUrl(url: String): Boolean = internalUrlRegex.containsMatchIn(url)
+
 class ExternalRequestInterceptor(
     private val handleExternalUrl: (String) -> Unit
 ) : RequestInterceptor {
@@ -21,10 +30,7 @@ class ExternalRequestInterceptor(
             return WebRequestInterceptResult.Reject
         }
 
-        val internalUrlRegex = Regex(
-            """https?://(?!(?:l|lm)\.)[^/]*(?:facebook|messenger)\.com/.*"""
-        )
-        return if (internalUrlRegex.containsMatchIn(request.url) && request.isForMainFrame) {
+        return if (isInternalUrl(request.url) && request.isForMainFrame) {
             WebRequestInterceptResult.Allow
         } else {
             handleExternalUrl(fbRedirectSanitizer(request.url))

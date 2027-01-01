@@ -32,8 +32,12 @@
     "Anzeige", "Peye", "Oglas"
   ];
 
+  // \b only understands ASCII, so word edges are checked with Unicode classes.
+  const wholeWord = words =>
+    `(?<![\\p{L}\\p{M}\\p{N}])(?:${words.join('|')})(?![\\p{L}\\p{M}\\p{N}])`;
+
   const sponsoredRegex = new RegExp(
-    `(${sponsoredTexts.join('|')})\\s*${specialChar}`, 'i'
+    `${wholeWord(sponsoredTexts)}\\s*${specialChar}`, 'iu'
   );
 
   function isSponsoredLabel(text) {
@@ -73,9 +77,12 @@
     );
     let node;
     while ((node = walker.nextNode())) {
-      if (!isSponsoredLabel(node.nodeValue)) continue;
-      const container = findStoryContainer(node.parentElement || node);
-      hideSponsored(container);
+      if (!node.nodeValue.includes(specialChar)) continue;
+      // The label and its icon can be separate spans of one text block.
+      const label = node.parentElement.closest('.native-text') || node;
+      if (!isSponsoredLabel(label.textContent)) continue;
+      hideSponsored(findStoryContainer(node.parentElement));
+      window.hidePost(node.parentElement);
     }
   }
 
@@ -105,18 +112,7 @@
     for (const span of spans) {
       const parent = span.parentElement;
       if (!parent || !parent.matches('div.native-text.rslh')) continue;
-      const container = parent.closest(
-        'div[data-dcm-id="1"][data-mcomponent="MContainer"]'
-      );
-      if (!container) continue;
-      if (container.getAttribute('data-bravebook-sponsored') === 'true') continue;
-      const postSeparator = container.previousElementSibling;
-      hideSponsored(container);
-      if (postSeparator &&
-          postSeparator.offsetHeight === 1 &&
-          postSeparator.querySelector('[data-fd-action]')) {
-        postSeparator.style.display = 'none';
-      }
+      window.hidePost(parent);
     }
   }
 
@@ -126,14 +122,17 @@
   feedAdsObserver.observe(document.body, { childList: true, subtree: true });
 
   // Reels: sponsored reels use the same label inside vertically-snappable units.
+  // Very short labels ("Ad", "広告") are ordinary words in captions, so they only
+  // count when they are the whole text.
+  const reelRegex = new RegExp(
+    wholeWord(sponsoredTexts.filter(t => t.length > 2)), 'iu'
+  );
+  const shortReelRegex = new RegExp(
+    `^[^\\p{L}]*(?:${sponsoredTexts.filter(t => t.length <= 2).join('|')})[^\\p{L}]*$`, 'iu'
+  );
+
   function containsSponsoredText(text) {
-    const lower = (text || '').toLowerCase();
-    return sponsoredTexts.some(word => {
-      const wb = new RegExp(
-        `\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'
-      );
-      return wb.test(lower);
-    });
+    return reelRegex.test(text) || shortReelRegex.test(text);
   }
 
   function removeReelAds(root) {
